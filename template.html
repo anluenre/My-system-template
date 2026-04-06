@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My System</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0e0e0e;--surface:#161616;--surface2:#1e1e1e;
+  --border:rgba(255,255,255,0.07);--border-strong:rgba(255,255,255,0.14);
+  --text:#e8e8e6;--text-secondary:#666;--text-tertiary:#3a3a3a;
+  --done-text:#4ade80;--done-bg:rgba(74,222,128,0.08);
+  --progress-bg:#222;--delete:#ff4444;
+  --mono:'DM Mono',monospace;--sans:'DM Sans',sans-serif;
+}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);min-height:100vh;padding:40px 24px 100px}
+header{max-width:1200px;margin:0 auto 48px;display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:16px}
+.header-left h1{font-family:var(--mono);font-size:24px;font-weight:400;letter-spacing:-0.03em}
+.header-left p{font-family:var(--mono);font-size:11px;color:var(--text-secondary);margin-top:6px}
+.total-wrap{text-align:right}
+.total-pct{font-family:var(--mono);font-size:42px;font-weight:300;letter-spacing:-0.04em;line-height:1}
+.total-label{font-family:var(--mono);font-size:10px;letter-spacing:0.08em;color:var(--text-secondary);margin-top:4px}
+.total-bar{width:120px;height:2px;background:var(--progress-bg);border-radius:2px;margin:8px 0 0 auto;overflow:hidden}
+.total-bar-fill{height:100%;background:var(--text);border-radius:2px;transition:width 0.5s ease}
+.board{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;align-items:start}
+.col{background:var(--surface);border-radius:14px;border:1px solid var(--border)}
+.col-header{padding:16px 16px 12px}
+.col-top{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.col-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.col-title{font-family:var(--mono);font-size:10px;font-weight:500;text-transform:uppercase;letter-spacing:0.1em;color:var(--text-secondary);flex:1}
+.col-stats{font-family:var(--mono);font-size:10px;color:var(--text-tertiary)}
+.col-bar{height:2px;background:var(--progress-bg);border-radius:2px;overflow:hidden}
+.col-bar-fill{height:100%;border-radius:2px;transition:width 0.4s ease}
+.milestones{padding:6px 0}
+.milestone{border-top:1px solid var(--border)}
+.milestone:first-child{border-top:none}
+.m-header{display:flex;align-items:center;padding:10px 16px;gap:8px;cursor:pointer;user-select:none;transition:background 0.1s}
+.m-header:hover{background:var(--surface2)}
+.m-header:hover .m-edit-btn{opacity:1}
+.m-title{font-family:var(--sans);font-size:12px;font-weight:400;flex:1;line-height:1.35;color:var(--text)}
+.m-badge{font-family:var(--mono);font-size:9px;padding:2px 6px;border-radius:20px;flex-shrink:0;white-space:nowrap}
+.badge-open{background:var(--progress-bg);color:var(--text-secondary)}
+.badge-done{background:var(--done-bg);color:var(--done-text)}
+.chevron{font-size:7px;color:var(--text-tertiary);transition:transform 0.2s;flex-shrink:0;pointer-events:none}
+.chevron.open{transform:rotate(90deg)}
+.m-bar{height:1px;background:var(--progress-bg);margin:0 16px 2px;overflow:hidden}
+.m-bar-fill{height:100%;transition:width 0.4s ease}
+.tasks{display:none;padding:2px 0 4px}
+.tasks.open{display:block}
+.task{display:flex;align-items:flex-start;gap:9px;padding:6px 16px;transition:background 0.1s;position:relative}
+.task:hover{background:var(--surface2)}
+.task:hover .task-edit-btn{opacity:1}
+.task-box{width:13px;height:13px;min-width:13px;border-radius:3px;border:1px solid var(--border-strong);margin-top:2px;display:flex;align-items:center;justify-content:center;transition:all 0.15s;flex-shrink:0;cursor:pointer}
+.task-box.checked{background:var(--done-text);border-color:var(--done-text)}
+.task-box.checked::after{content:'';display:block;width:6px;height:3.5px;border-left:1.5px solid #0e0e0e;border-bottom:1.5px solid #0e0e0e;transform:rotate(-45deg) translateY(-1px)}
+.task-edit-wrap{display:flex;align-items:center;gap:6px;flex:1;background:var(--surface2);border-radius:6px;padding:4px 6px;margin:-4px -2px}.task-text{font-family:var(--sans);font-size:12px;color:var(--text);line-height:1.4;flex:1;transition:color 0.15s;cursor:pointer}
+.task-text.done{text-decoration:line-through;color:var(--text-tertiary)}
+.task-edit-btn,.m-edit-btn{
+  opacity:0;background:none;border:1px solid var(--border);
+  color:var(--text-secondary);font-size:10px;cursor:pointer;
+  padding:2px 7px;border-radius:5px;transition:opacity 0.15s,background 0.15s,color 0.15s;
+  flex-shrink:0;font-family:var(--mono);white-space:nowrap;line-height:1.6;
+}
+.task-edit-btn:hover,.m-edit-btn:hover{background:var(--surface2);color:var(--text);border-color:var(--border-strong)}
+.dropdown{
+  position:fixed;
+  background:var(--surface2);border:1px solid var(--border-strong);
+  border-radius:8px;z-index:9999;min-width:130px;overflow:hidden;
+  box-shadow:0 8px 32px rgba(0,0,0,0.6);
+}
+.dropdown-item{
+  display:flex;align-items:center;gap:8px;
+  padding:10px 14px;font-family:var(--sans);font-size:12px;
+  color:var(--text-secondary);cursor:pointer;transition:background 0.1s,color 0.1s;
+  white-space:nowrap;
+}
+.dropdown-item:hover{background:var(--surface);color:var(--text)}
+.dropdown-item.danger:hover{color:var(--delete)}
+.dropdown-sep{height:1px;background:var(--border);margin:2px 0}
+.inline-edit-row{display:flex;align-items:center;gap:6px;flex:1;background:#222;border:1px solid rgba(255,255,255,0.15);border-radius:8px;padding:6px 8px;position:relative;z-index:200}
+.inline-edit-actions{position:relative;z-index:100}.inline-edit{
+  flex:1;background:var(--surface2);border:1px solid var(--border-strong);
+  color:var(--text);font-family:var(--sans);font-size:12px;
+  padding:4px 8px;border-radius:5px;outline:none;min-width:0;
+}
+.inline-edit-actions{display:flex;gap:5px;flex-shrink:0}
+.btn-save{background:#2a2a2a;border:1px solid var(--border-strong);color:var(--text);font-family:var(--mono);font-size:10px;padding:4px 9px;border-radius:5px;cursor:pointer;white-space:nowrap}
+.btn-save:hover{background:rgba(255,255,255,0.18)}
+.btn-cancel-sm{background:#1a1a1a;border:1px solid var(--border);color:var(--text-secondary);font-family:var(--mono);font-size:10px;padding:4px 9px;border-radius:5px;cursor:pointer;white-space:nowrap}
+.add-task-row{display:flex;align-items:center;gap:8px;padding:5px 16px 4px}
+.add-task-input{flex:1;background:none;border:none;border-bottom:1px solid var(--border);color:var(--text-secondary);font-family:var(--sans);font-size:11px;padding:3px 0;outline:none;transition:border-color 0.15s,color 0.15s}
+.add-task-input::placeholder{color:var(--text-tertiary)}
+.add-task-input:focus{border-color:var(--border-strong);color:var(--text)}
+.add-task-btn{background:none;border:1px solid var(--border);color:var(--text-secondary);font-family:var(--sans);font-size:11px;padding:3px 8px;border-radius:6px;cursor:pointer;transition:all 0.15s}
+.add-task-btn:hover{border-color:var(--border-strong);color:var(--text)}
+.add-milestone-row{padding:8px 16px 12px;border-top:1px solid var(--border)}
+.add-milestone-btn{display:flex;align-items:center;gap:6px;background:none;border:1px dashed var(--border);color:var(--text-tertiary);font-family:var(--mono);font-size:10px;padding:6px 10px;border-radius:8px;cursor:pointer;transition:all 0.15s;width:100%}
+.add-milestone-btn:hover{border-color:var(--border-strong);color:var(--text-secondary)}
+.add-milestone-form{display:none;padding:8px 16px 12px;border-top:1px solid var(--border);gap:6px;flex-direction:column}
+.add-milestone-form.open{display:flex}
+.add-milestone-input{background:none;border:none;border-bottom:1px solid var(--border-strong);color:var(--text);font-family:var(--sans);font-size:12px;padding:4px 0;outline:none;width:100%}
+.add-milestone-input::placeholder{color:var(--text-tertiary)}
+.add-milestone-actions{display:flex;gap:6px;margin-top:4px}
+.btn-confirm{background:rgba(255,255,255,0.1);border:none;color:var(--text);font-family:var(--sans);font-size:11px;padding:4px 10px;border-radius:6px;cursor:pointer}
+.btn-confirm:hover{background:rgba(255,255,255,0.18)}
+.btn-cancel{background:none;border:1px solid var(--border);color:var(--text-secondary);font-family:var(--sans);font-size:11px;padding:4px 10px;border-radius:6px;cursor:pointer}
+.footer-bar{position:fixed;bottom:0;left:0;right:0;padding:12px 24px;background:var(--bg);border-top:1px solid var(--border);display:flex;align-items:center;justify-content:flex-end}
+.reset-btn{background:none;border:1px solid var(--border);color:var(--text-secondary);font-family:var(--mono);font-size:10px;padding:6px 14px;border-radius:20px;cursor:pointer;transition:all 0.15s;letter-spacing:0.05em}
+.reset-btn:hover{border-color:var(--border-strong);color:var(--text)}
+</style>
+</head>
+<body>
+<header>
+  <div class="header-left">
+    <h1>My System</h1>
+    <p>Pick one task. Match your energy. Check it off.</p>
+  </div>
+  <div class="total-wrap">
+    <div class="total-pct" id="totalPct">0%</div>
+    <div class="total-label">overall progress</div>
+    <div class="total-bar"><div class="total-bar-fill" id="totalBarFill" style="width:0%"></div></div>
+  </div>
+</header>
+<div class="board" id="board"></div>
+<div class="footer-bar">
+  <button class="reset-btn" onclick="showAddProject()" style="margin-right:10px">+ add project</button><button class="reset-btn" onclick="resetAll()">reset progress</button>
+</div>
+
+<script>
+const STORE_KEY='mysystem_template_v1';
+const defaultProjects=[];
+
+function renderEmpty(){
+  const board=document.getElementById('board');
+  board.innerHTML=`<div style="grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:80px 24px;text-align:center;gap:16px">
+    <div style="font-family:var(--mono);font-size:11px;color:var(--text-tertiary);letter-spacing:0.1em;text-transform:uppercase">no projects yet</div>
+    <div style="font-family:var(--mono);font-size:13px;color:var(--text-secondary);max-width:320px;line-height:1.6">Add your first project by clicking the button below and start building your system.</div>
+    <button onclick="showAddProject()" style="margin-top:8px;background:none;border:1px solid var(--border-strong);color:var(--text-secondary);font-family:var(--mono);font-size:11px;padding:8px 18px;border-radius:20px;cursor:pointer;transition:all 0.15s" onmouseover="this.style.color='var(--text)'" onmouseout="this.style.color='var(--text-secondary)'">+ add first project</button>
+  </div>`;
+}
+
+function loadState(){try{return JSON.parse(localStorage.getItem(STORE_KEY))||{};}catch(e){return {};}}
+function saveState(){localStorage.setItem(STORE_KEY,JSON.stringify(state));}
+function loadProjects(){try{const s=localStorage.getItem(STORE_KEY+'_proj');return s?JSON.parse(s):JSON.parse(JSON.stringify(defaultProjects));}catch(e){return JSON.parse(JSON.stringify(defaultProjects));}}
+function saveProjects(){localStorage.setItem(STORE_KEY+'_proj',JSON.stringify(projects));}
+
+let state=loadState();
+let projects=loadProjects();
+const openState={};
+const addMilestoneOpen={};
+let activeDropdown=null;
+let editingTask=null;
+let editingMilestone=null;
+
+function uid(){return 'm'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);}
+function milestoneStats(mid,tasks){
+  const checked=tasks.filter((_,i)=>state[mid+':'+i]).length;
+  const total=tasks.length;
+  return{checked,total,done:total>0&&checked===total,pct:total?Math.round(checked/total*100):0};
+}
+
+function closeDropdown(){if(activeDropdown){activeDropdown.remove();activeDropdown=null;}}
+document.addEventListener('click',closeDropdown);
+
+function openDropdown(items, anchorEl){
+  closeDropdown();
+  const rect=anchorEl.getBoundingClientRect();
+  const dd=document.createElement('div');
+  dd.className='dropdown';
+  dd.addEventListener('click',e=>e.stopPropagation());
+  items.forEach((item,idx)=>{
+    if(item==='-'){
+      const sep=document.createElement('div');sep.className='dropdown-sep';dd.appendChild(sep);
+    } else {
+      const el=document.createElement('div');
+      el.className='dropdown-item'+(item.danger?' danger':'');
+      el.textContent=item.label;
+      el.onclick=()=>{closeDropdown();item.action();};
+      dd.appendChild(el);
+    }
+  });
+  document.body.appendChild(dd);
+  const ddRect=dd.getBoundingClientRect();
+  const spaceBelow=window.innerHeight-rect.bottom;
+  if(spaceBelow<ddRect.height+8){
+    dd.style.top=(rect.top-ddRect.height-4)+'px';
+  } else {
+    dd.style.top=(rect.bottom+4)+'px';
+  }
+  dd.style.right=(window.innerWidth-rect.right)+'px';
+  activeDropdown=dd;
+}
+
+function showTaskMenu(e,mid,i){
+  e.stopPropagation();
+  openDropdown([
+    {label:'✏️  Modify', action:()=>startEditTask(mid,i)},
+    '-',
+    {label:'✕  Delete', danger:true, action:()=>deleteTask(mid,i)}
+  ], e.currentTarget);
+}
+
+function showMilestoneMenu(e,mid){
+  e.stopPropagation();
+  openDropdown([
+    {label:'✏️  Modify', action:()=>startEditMilestone(mid)},
+    '-',
+    {label:'✕  Delete', danger:true, action:()=>deleteMilestone(mid)}
+  ], e.currentTarget);
+}
+
+function startEditTask(mid,i){editingTask={mid,i};render();setTimeout(()=>{const el=document.getElementById('eti-'+mid+'-'+i);if(el){el.focus();el.select();}},30);}
+function saveEditTask(mid,i){
+  const el=document.getElementById('eti-'+mid+'-'+i);if(!el)return;
+  const val=el.value.trim();
+  if(val){const p=projects.find(p=>p.milestones.find(m=>m.id===mid));p.milestones.find(m=>m.id===mid).tasks[i]=val;saveProjects();}
+  editingTask=null;render();
+}
+function cancelEditTask(){editingTask=null;render();}
+
+function startEditMilestone(mid){editingMilestone=mid;openState[mid]=true;render();setTimeout(()=>{const el=document.getElementById('emi-'+mid);if(el){el.focus();el.select();}},30);}
+function saveEditMilestone(mid){
+  const el=document.getElementById('emi-'+mid);if(!el)return;
+  const val=el.value.trim();
+  if(val){const p=projects.find(p=>p.milestones.find(m=>m.id===mid));p.milestones.find(m=>m.id===mid).title=val;saveProjects();}
+  editingMilestone=null;render();
+}
+function cancelEditMilestone(){editingMilestone=null;render();}
+
+function toggleTask(mid,i){state[mid+':'+i]=!state[mid+':'+i];saveState();render();}
+function toggleMilestone(mid){openState[mid]=openState[mid]===undefined?false:!openState[mid];render();}
+
+function addTask(mid){
+  const inp=document.getElementById('ati-'+mid);const val=inp.value.trim();if(!val)return;
+  const p=projects.find(p=>p.milestones.find(m=>m.id===mid));
+  p.milestones.find(m=>m.id===mid).tasks.push(val);
+  saveProjects();inp.value='';openState[mid]=true;render();
+}
+
+function deleteTask(mid,i){
+  const p=projects.find(p=>p.milestones.find(m=>m.id===mid));
+  const m=p.milestones.find(m=>m.id===mid);
+  const ns={};
+  m.tasks.forEach((_,idx)=>{if(idx===i)return;const ni=idx<i?idx:idx-1;ns[mid+':'+ni]=!!state[mid+':'+idx];});
+  Object.keys(state).forEach(k=>{if(k.startsWith(mid+':'))delete state[k];});
+  Object.assign(state,ns);m.tasks.splice(i,1);saveState();saveProjects();render();
+}
+
+function deleteMilestone(mid){
+  projects.forEach(p=>{p.milestones=p.milestones.filter(m=>m.id!==mid);});
+  Object.keys(state).forEach(k=>{if(k.startsWith(mid+':'))delete state[k];});
+  saveState();saveProjects();render();
+}
+
+function showAddMilestone(pid){addMilestoneOpen[pid]=true;render();setTimeout(()=>{const el=document.getElementById('ami-'+pid);if(el)el.focus();},50);}
+function cancelAddMilestone(pid){addMilestoneOpen[pid]=false;render();}
+function confirmAddMilestone(pid){
+  const el=document.getElementById('ami-'+pid);const val=el?el.value.trim():'';if(!val)return;
+  const newMid=uid();projects.find(p=>p.id===pid).milestones.push({id:newMid,title:val,tasks:[]});
+  saveProjects();addMilestoneOpen[pid]=false;openState[newMid]=true;render();
+}
+
+
+function showAddProject(){
+  const color=['#7c6ff7','#e8e8e6','#e8703a','#d4547a','#2d9e6b','#e8c53a','#53a8e8'][Math.floor(Math.random()*7)];
+  const name=prompt('Project name?');
+  if(!name||!name.trim())return;
+  projects.push({id:uid(),title:name.trim(),color,milestones:[]});
+  saveProjects();render();
+}
+function render(){
+  const board=document.getElementById('board');board.innerHTML='';
+  let totalTasks=0,totalDone=0;
+  projects.forEach(p=>p.milestones.forEach(m=>{const s=milestoneStats(m.id,m.tasks);totalTasks+=s.total;totalDone+=s.checked;}));
+  const pct=totalTasks?Math.round(totalDone/totalTasks*100):0;
+  document.getElementById('totalPct').textContent=pct+'%';
+  document.getElementById('totalBarFill').style.width=pct+'%';
+
+  if(projects.length===0){renderEmpty();return;}
+  projects.forEach(proj=>{
+    let pd=0,pt=0;
+    proj.milestones.forEach(m=>{const s=milestoneStats(m.id,m.tasks);pd+=s.checked;pt+=s.total;});
+    const pp=pt?Math.round(pd/pt*100):0;
+    const col=document.createElement('div');col.className='col';
+
+    const msHTML=proj.milestones.map(m=>{
+      const s=milestoneStats(m.id,m.tasks);
+      const isOpen=openState[m.id]!==false;
+      const isEditM=editingMilestone===m.id;
+
+      let mHeaderContent;
+      if(isEditM){
+        mHeaderContent=`
+          <div class="inline-edit-row" onclick="event.stopPropagation()">
+            <input class="inline-edit" id="emi-${m.id}" value="${m.title.replace(/"/g,'&quot;')}"
+              onkeydown="if(event.key==='Enter'){event.stopPropagation();saveEditMilestone('${m.id}');}if(event.key==='Escape'){event.stopPropagation();cancelEditMilestone();}" />
+            <div class="inline-edit-actions">
+              <button class="btn-save" onclick="event.stopPropagation();saveEditMilestone('${m.id}')">save</button>
+              <button class="btn-cancel-sm" onclick="event.stopPropagation();cancelEditMilestone()">cancel</button>
+            </div>
+          </div>`;
+      } else {
+        mHeaderContent=`
+          <span class="m-title">${m.title}</span>
+          <span class="m-badge ${s.done?'badge-done':'badge-open'}">${s.done?'✓':s.checked+'/'+s.total}</span>
+          <button class="m-edit-btn" onclick="event.stopPropagation();showMilestoneMenu(event,'${m.id}')">edit</button>
+          <span class="chevron ${isOpen?'open':''}">▶</span>`;
+      }
+
+      const tasksHTML=m.tasks.map((t,i)=>{
+        const checked=!!state[m.id+':'+i];
+        const isEditT=editingTask&&editingTask.mid===m.id&&editingTask.i===i;
+        if(isEditT){
+          return `<div class="task">
+            <div class="task-box ${checked?'checked':''}" onclick="toggleTask('${m.id}',${i})"></div>
+            <div class="inline-edit-row" onclick="event.stopPropagation()">
+              <input class="inline-edit" id="eti-${m.id}-${i}" value="${t.replace(/"/g,'&quot;')}"
+                onkeydown="if(event.key==='Enter')saveEditTask('${m.id}',${i});if(event.key==='Escape')cancelEditTask();" />
+              <div class="inline-edit-actions">
+                <button class="btn-save" onclick="saveEditTask('${m.id}',${i})">save</button>
+                <button class="btn-cancel-sm" onclick="cancelEditTask()">cancel</button>
+              </div>
+            </div>
+          </div>`;
+        }
+        return `<div class="task">
+          <div class="task-box ${checked?'checked':''}" onclick="toggleTask('${m.id}',${i})"></div>
+          <span class="task-text ${checked?'done':''}" onclick="toggleTask('${m.id}',${i})">${t}</span>
+          <button class="task-edit-btn" onclick="showTaskMenu(event,'${m.id}',${i})">edit</button>
+        </div>`;
+      }).join('');
+
+      return `<div class="milestone">
+        <div class="m-header" onclick="${isEditM?'':'toggleMilestone(\''+m.id+'\')'}">${mHeaderContent}</div>
+        ${s.pct>0?`<div class="m-bar"><div class="m-bar-fill" style="width:${s.pct}%;background:${proj.color}"></div></div>`:''}
+        <div class="tasks ${isOpen?'open':''}">
+          ${tasksHTML}
+          <div class="add-task-row">
+            <input class="add-task-input" id="ati-${m.id}" placeholder="Add task..."
+              onkeydown="if(event.key==='Enter')addTask('${m.id}')"/>
+            <button class="add-task-btn" onclick="addTask('${m.id}')">+ add</button>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+
+    const addMilHTML=addMilestoneOpen[proj.id]
+      ?`<div class="add-milestone-form open">
+          <input class="add-milestone-input" id="ami-${proj.id}" placeholder="Milestone name..."
+            onkeydown="if(event.key==='Enter')confirmAddMilestone('${proj.id}');if(event.key==='Escape')cancelAddMilestone('${proj.id}')"/>
+          <div class="add-milestone-actions">
+            <button class="btn-confirm" onclick="confirmAddMilestone('${proj.id}')">Add</button>
+            <button class="btn-cancel" onclick="cancelAddMilestone('${proj.id}')">Cancel</button>
+          </div>
+        </div>`
+      :`<div class="add-milestone-row">
+          <button class="add-milestone-btn" onclick="showAddMilestone('${proj.id}')">+ add milestone</button>
+        </div>`;
+
+    col.innerHTML=`
+      <div class="col-header">
+        <div class="col-top">
+          <div class="col-dot" style="background:${proj.color}"></div>
+          <span class="col-title">${proj.title}</span>
+          <span class="col-stats">${pd}/${pt}</span>
+        </div>
+        <div class="col-bar"><div class="col-bar-fill" style="width:${pp}%;background:${proj.color}"></div></div>
+      </div>
+      <div class="milestones">${msHTML}</div>
+      ${addMilHTML}`;
+    board.appendChild(col);
+  });
+}
+
+function resetAll(){if(confirm('Reset all checkboxes? Tasks and milestones stay.')){state={};saveState();render();}}
+render();
+</script>
+</body>
+</html>
